@@ -3,6 +3,7 @@
 只更新程序文件，不碰用户配置和 Key（都在 LOCALAPPDATA，不在程序目录）。
 """
 import io
+import time
 import os
 import shutil
 import urllib.request
@@ -25,7 +26,9 @@ def local_version(app_dir):
 
 def remote_version(timeout=8):
     req = urllib.request.Request(
-        VERSION_URL, headers={"User-Agent": "Echo-Updater"})
+        VERSION_URL + f"?t={int(time.time())}",
+        headers={"User-Agent": "Echo-Updater",
+                 "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return int(r.read().decode("utf-8").strip())
 
