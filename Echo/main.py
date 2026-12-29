@@ -2716,7 +2716,7 @@ class App:
                     return
             except Exception as e:
                 self.ctrl.log(f"自动更新检查失败（不影响使用）：{e}")
-            _t.sleep(600)   # 每 10 分钟查一次，不用重启才更新
+            _t.sleep(60)    # 每分钟查一次
 
     def _restart_self(self):
         import subprocess
