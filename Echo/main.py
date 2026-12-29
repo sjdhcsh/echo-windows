@@ -3036,13 +3036,10 @@ class App:
         rowq.pack(fill="x", pady=(14, 0))
         btn(rowq, "擦掉标记", lambda: self.ctrl.handle_command_async(
             "清除标记", "界面")).pack(side="left", padx=(0, 6))
-        btn(rowq, "识别", lambda: threading.Thread(
-            target=self.ctrl.scan, args=("手动",), daemon=True).start()).pack(
-            side="left", padx=3)
+        btn(rowq, "识别", self._on_scan_btn).pack(side="left", padx=3)
         btn(rowq, "权限", lambda: self.ctrl.handle_command_async(
             "权限向导", "界面")).pack(side="right", padx=3)
-        btn(rowq, "检查", lambda: self.ctrl.handle_command_async(
-            "自检", "界面")).pack(side="right", padx=3)
+        btn(rowq, "检查", self._on_check_btn).pack(side="right", padx=3)
 
         # ---- 详情（识别目标 + 日志，默认收起） ----
         self._detail_open = tk.BooleanVar(value=False)
@@ -3397,6 +3394,22 @@ class App:
             self.ctrl.log("小球已隐藏，按 Ctrl+Alt+E 找回。")
         else:
             self.ball.show()
+
+    def _open_detail(self):
+        if not self._detail_open.get():
+            self._toggle_detail()
+
+    def _on_check_btn(self):
+        # 结果写在日志里，先把日志展开，不然看起来没反应
+        self._open_detail()
+        self.status_var.set("检查中")
+        self.ctrl.handle_command_async("自检", "界面")
+
+    def _on_scan_btn(self):
+        self._open_detail()
+        self.status_var.set("识别中")
+        threading.Thread(target=self.ctrl.scan, args=("手动",),
+                         daemon=True).start()
 
     def _hide_panel(self):
         # 点窗口的 X 只收起面板到小球，不退出；退出走右键小球菜单
