@@ -3109,7 +3109,13 @@ class App:
         # ---- 底部 ----
         bar = tk.Frame(self.root, bg=BG)
         bar.pack(fill="x", side="bottom", pady=(10, 14))
-        tk.Label(bar, text="本地运行 · AI 可选", bg=BG, fg=MUTED,
+        try:
+            _ver = upd_mod.local_version(
+                os.path.dirname(os.path.abspath(__file__)))
+        except Exception:
+            _ver = 0
+        tk.Label(bar, text=f"本地运行 · AI 可选 · v{_ver}", bg=BG,
+                 fg=MUTED,
                  font=(FONT, 9)).pack(side="left", padx=28)
         tk.Label(bar, text="点小球收起", bg=BG, fg=MUTED,
                  font=(FONT, 9)).pack(side="right", padx=28)
