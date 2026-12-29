@@ -2678,7 +2678,7 @@ class App:
         threading.Thread(target=self._ptt_loop, daemon=True,
                          name="ptt").start()
         self.root.after(120, self._poll_queue)
-        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.root.protocol("WM_DELETE_WINDOW", self._hide_panel)
         self.root.bind("<Escape>",
                        lambda _e: self.ctrl.emergency_stop("Esc"))
         self.ctrl.log("Echo已启动。点“立即识别”看当前屏幕，"
@@ -3364,6 +3364,12 @@ class App:
             self.ctrl.log("小球已隐藏，按 Ctrl+Alt+E 找回。")
         else:
             self.ball.show()
+
+    def _hide_panel(self):
+        # 点窗口的 X 只收起面板到小球，不退出；退出走右键小球菜单
+        self._on_options()
+        self.root.withdraw()
+        self.ball.show()
 
     def _toggle_panel(self):
         if self.root.state() == "withdrawn":
