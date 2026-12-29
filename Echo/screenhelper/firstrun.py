@@ -17,6 +17,7 @@ _DEFAULT_CONFIG = {
     "return_pointer": False,
     "speak_feedback": False,
     "mic_id": "",
+    "theme": "dark",
 }
 _VOICE_MODES = ("always", "wake", "ptt")
 
@@ -38,6 +39,8 @@ def sanitize_config(raw) -> dict:
         cfg["preview_ms"] = max(0, min(3000, int(preview)))
     if raw.get("voice_mode") in _VOICE_MODES:
         cfg["voice_mode"] = raw["voice_mode"]
+    if raw.get("theme") in ("dark", "light"):
+        cfg["theme"] = raw["theme"]
     if isinstance(raw.get("mic_id"), str):
         cfg["mic_id"] = raw["mic_id"][:300]
     return cfg

@@ -2488,13 +2488,28 @@ class RoundedButton(tk.Canvas):
             super().configure(**kw)
 
 
+def _palette(theme):
+    if theme == "light":
+        return {"BG": "#f5f5f7", "CARD": "#ffffff", "CARD2": "#ececf0",
+                "TEXT": "#1c1f26", "MUTED": "#7a7f8c", "ACCENT": "#23262f",
+                "HOVER": "#dcdce2", "AHOVER": "#3a3e4a", "DIV": "#eeeef2",
+                "LOG": "#555b68", "ICON": ["#d9dbe2", "#e8eaf0",
+                                           "#f4f5f8", "#ffffff"]}
+    return {"BG": "#17181c", "CARD": "#22242b", "CARD2": "#2e3038",
+            "TEXT": "#ececf1", "MUTED": "#9a9fab", "ACCENT": "#ececf1",
+            "HOVER": "#3a3d47", "AHOVER": "#d5d7de", "DIV": "#2e3038",
+            "LOG": "#b9bdc9", "ICON": ["#3a3d47", "#2e3038",
+                                       "#26282f", "#1d1f24"]}
+
+
 class Ball:
     """顶部悬浮小球（仿 Skydive/SayHand）：平时只有它，点开面板，
     右键菜单，可拖动。状态文字随 Echo 状态变化。"""
 
     W, H = 308, 68
 
-    def __init__(self, root, on_toggle, on_stop, menu_items):
+    def __init__(self, root, on_toggle, on_stop, menu_items,
+                 theme="dark"):
         self.on_toggle = on_toggle
         self.on_stop = on_stop
         self.win = tk.Toplevel(root)
@@ -2513,6 +2528,7 @@ class Ball:
                                 else "#f5f5f7",
                                 highlightthickness=0, bd=0)
         self.canvas.pack()
+        self.theme = theme
         self.status = "就绪"
         self._drag = None
         self._moved = False
@@ -2532,24 +2548,20 @@ class Ball:
     def draw(self):
         c = self.canvas
         c.delete("all")
-        # 白色胶囊（圆角）
-        _round_rect(c, 4, 6, self.W - 4, 62, 28, fill="white",
-                    outline="#e2e2e8")
-        # 小球：同心圆营造立体感 + 黑色光标
-        for r, col in [(26, "#d9dbe2"), (23, "#e8eaf0"), (19, "#f4f5f8"),
-                       (14, "#ffffff")]:
+        pal = _palette(self.theme)
+        _round_rect(c, 4, 6, self.W - 4, 62, 28, fill=pal["CARD"],
+                    outline=pal["DIV"])
+        for r, col in zip([26, 23, 19, 14], pal["ICON"]):
             c.create_oval(34 - r, 34 - r, 34 + r, 34 + r, fill=col,
                           outline="")
         c.create_polygon(28, 22, 28, 44, 35, 38, 39, 47, 43, 45, 39, 36,
-                         47, 36, fill="#23262f", outline="")
-        # 状态文字
+                         47, 36, fill=pal["TEXT"], outline="")
         c.create_text(78, 34, text=self.status, anchor="w",
-                      font=("Microsoft YaHei UI", 13), fill="#1c1f26")
-        # 停止按钮（圆 + 方块）
-        c.create_oval(self.W - 52, 16, self.W - 16, 52, fill="#f0f0f3",
+                      font=("Microsoft YaHei UI", 13), fill=pal["TEXT"])
+        c.create_oval(self.W - 52, 16, self.W - 16, 52, fill=pal["CARD2"],
                       outline="")
         c.create_rectangle(self.W - 41, 27, self.W - 27, 41,
-                           fill="#23262f", outline="")
+                           fill=pal["TEXT"], outline="")
 
     def hide(self):
         self.win.withdraw()
@@ -2639,7 +2651,7 @@ class App:
                 ("-", None),
                 ("紧急停止", lambda: self.ctrl.emergency_stop("小球菜单")),
                 ("退出 Echo", self._on_close),
-            ])
+            ], theme=str(self.cfg.get("theme", "dark")))
         self.status_var.trace_add(
             "write", lambda *_a: self.ball.set_status(self.status_var.get()))
         if not self._first_run:
@@ -2771,12 +2783,10 @@ class App:
     # ---- 界面 ----
     def _build_ui(self):
         # ---- 白色极简设置页（仿 SayHand）：一行一个设置 ----
-        BG = "#f5f5f7"
-        CARD = "#ffffff"
-        CARD2 = "#ececf0"
-        TEXT = "#1c1f26"
-        MUTED = "#7a7f8c"
-        ACCENT = "#23262f"
+        pal = _palette(str(self.cfg.get("theme", "dark")))
+        BG, CARD, CARD2 = pal["BG"], pal["CARD"], pal["CARD2"]
+        TEXT, MUTED, ACCENT = pal["TEXT"], pal["MUTED"], pal["ACCENT"]
+        HOVER, AHOVER = pal["HOVER"], pal["AHOVER"]
         GREEN = "#22a06b"
         RED = "#dc2626"
         FONT = "Microsoft YaHei UI"
@@ -2802,9 +2812,9 @@ class App:
 
         def btn(parent, text, command, primary=False, danger=False):
             bg = ACCENT if primary else (RED if danger else CARD2)
-            hover = "#3a3e4a" if primary else ("#b91c1c" if danger
-                                               else "#dcdce2")
-            fg = "white" if (primary or danger) else TEXT
+            hover = AHOVER if primary else ("#b91c1c" if danger
+                                               else HOVER)
+            fg = (BG if primary else "white") if (primary or danger) else TEXT
             return RoundedButton(parent, text, command, bg, fg, hover,
                                  (FONT, 10, "bold" if primary else "normal"),
                                  parent.cget("bg"))
@@ -2815,12 +2825,11 @@ class App:
         icon = tk.Canvas(header, width=72, height=72, bg=BG,
                          highlightthickness=0, bd=0)
         icon.pack()
-        for r, col in [(34, "#d9dbe2"), (30, "#e8eaf0"), (24, "#f4f5f8"),
-                       (17, "#ffffff")]:
+        for r, col in zip([34, 30, 24, 17], pal["ICON"]):
             icon.create_oval(36 - r, 36 - r, 36 + r, 36 + r, fill=col,
                              outline="")
         icon.create_polygon(30, 20, 30, 50, 39, 42, 44, 55, 49, 52, 44, 40,
-                            55, 40, fill=ACCENT, outline="")
+                            55, 40, fill=TEXT, outline="")
         tk.Label(header, text="Echo", bg=BG, fg=TEXT,
                  font=(FONT, 20, "bold")).pack(pady=(4, 0))
         self.status_var = tk.StringVar(value="就绪")
@@ -2867,7 +2876,7 @@ class App:
             return r
 
         def divider():
-            tk.Frame(card, bg="#eeeef2", height=1).pack(fill="x", padx=18)
+            tk.Frame(card, bg=pal["DIV"], height=1).pack(fill="x", padx=18)
 
         # 语音模式：三段切换
         r = setting_row("说话方式")
@@ -2881,16 +2890,16 @@ class App:
             self.voice_mode_var.set(label)
             for name, b in seg_btns.items():
                 if name == label:
-                    b.set_colors(ACCENT, "white", "#3a3e4a")
+                    b.set_colors(ACCENT, BG, AHOVER)
                 else:
-                    b.set_colors(CARD2, TEXT, "#dcdce2")
+                    b.set_colors(CARD2, TEXT, HOVER)
             self._on_options()
 
         for label, short in [("按住 F8 说话", "按住F8"),
                              ("唤醒词（先说“助手”）", "唤醒词"),
                              ("常开", "直接说话")]:
             b = RoundedButton(r, short, lambda l=label: pick_mode(l),
-                              CARD2, TEXT, "#dcdce2", (FONT, 10), CARD)
+                              CARD2, TEXT, HOVER, (FONT, 10), CARD)
             b.pack(side="right", padx=3)
             seg_btns[label] = b
         pick_mode(self.voice_mode_var.get())
@@ -2915,8 +2924,8 @@ class App:
             def refresh():
                 on = bool(var.get())
                 holder["b"].set_colors(
-                    ACCENT if on else CARD2, "white" if on else TEXT,
-                    "#3a3e4a" if on else "#dcdce2")
+                    ACCENT if on else CARD2, BG if on else TEXT,
+                    AHOVER if on else HOVER)
                 holder["b"].configure(text="开" if on else "关")
 
             def flip():
@@ -2925,7 +2934,7 @@ class App:
                 self._on_options()
 
             holder["b"] = RoundedButton(r, "关", flip, CARD2, TEXT,
-                                        "#dcdce2", (FONT, 10), CARD)
+                                        HOVER, (FONT, 10), CARD)
             holder["b"].pack(side="right")
             refresh()
             divider()
@@ -2949,14 +2958,14 @@ class App:
             self.preview_var.set(ms)
             for val, b in speed_btns.items():
                 if val == ms:
-                    b.set_colors(ACCENT, "white", "#3a3e4a")
+                    b.set_colors(ACCENT, BG, AHOVER)
                 else:
-                    b.set_colors(CARD2, TEXT, "#dcdce2")
+                    b.set_colors(CARD2, TEXT, HOVER)
             self._on_options()
 
         for ms, label in [(150, "快"), (700, "慢")]:
             b = RoundedButton(r, label, lambda m=ms: pick_speed(m),
-                              CARD2, TEXT, "#dcdce2", (FONT, 10), CARD)
+                              CARD2, TEXT, HOVER, (FONT, 10), CARD)
             b.pack(side="right", padx=3)
             speed_btns[ms] = b
         pick_speed(150 if int(self.cfg["preview_ms"]) <= 400 else 700)
@@ -2967,7 +2976,27 @@ class App:
         tk.Label(r, textvariable=self.ai_state_var, bg=CARD, fg=MUTED,
                  font=(FONT, 10)).pack(side="right", padx=(8, 0))
         RoundedButton(r, "设置", self._open_ai_settings, CARD2, TEXT,
-                      "#dcdce2", (FONT, 10), CARD).pack(side="right")
+                      HOVER, (FONT, 10), CARD).pack(side="right")
+
+        divider()
+        r = setting_row("外观")
+        theme_btns = {}
+
+        def pick_theme(theme):
+            if theme == str(self.cfg.get("theme", "dark")):
+                return
+            self.cfg["theme"] = theme
+            self._save_config()
+            self._restart_self()
+
+        for theme, label in [("light", "浅色"), ("dark", "深色")]:
+            cur = str(self.cfg.get("theme", "dark")) == theme
+            b = RoundedButton(
+                r, label, lambda t=theme: pick_theme(t),
+                ACCENT if cur else CARD2, BG if cur else TEXT,
+                AHOVER if cur else HOVER, (FONT, 10), CARD)
+            b.pack(side="right", padx=3)
+            theme_btns[theme] = b
 
         # ---- 快捷操作 ----
         rowq = tk.Frame(body, bg=BG)
@@ -2997,7 +3026,7 @@ class App:
         self.cand_list = tk.Listbox(
             list_frame, font=(FONT, 10), bg=CARD, fg=TEXT, bd=0,
             highlightthickness=0, activestyle="none", height=7,
-            selectbackground=ACCENT, selectforeground="white")
+            selectbackground=ACCENT, selectforeground=BG)
         scroll = ttk.Scrollbar(list_frame, orient="vertical",
                                command=self.cand_list.yview)
         self.cand_list.configure(yscrollcommand=scroll.set)
@@ -3006,7 +3035,7 @@ class App:
         scroll.pack(side="right", fill="y")
         self.cand_list.bind("<Double-Button-1>", self._on_cand_double_click)
         self.log_text = tk.Text(self._detail, height=7, wrap="word",
-                                bg=CARD, fg="#555b68", bd=0,
+                                bg=CARD, fg=pal["LOG"], bd=0,
                                 highlightthickness=0, font=(FONT, 9),
                                 state="disabled", padx=10, pady=8)
         self.log_text.pack(fill="x", pady=(8, 0))
@@ -3034,8 +3063,10 @@ class App:
     def _open_ai_settings(self):
         # 短词设置页：看屏与理解分开选，Key 只填在这里、不进聊天
         FONT = "Microsoft YaHei UI"
-        BG, CARD, CARD2 = "#f5f5f7", "#ffffff", "#ececf0"
-        TEXT, MUTED, ACCENT = "#1c1f26", "#7a7f8c", "#23262f"
+        pal = _palette(str(self.cfg.get("theme", "dark")))
+        BG, CARD, CARD2 = pal["BG"], pal["CARD"], pal["CARD2"]
+        TEXT, MUTED, ACCENT = pal["TEXT"], pal["MUTED"], pal["ACCENT"]
+        HOVER, AHOVER = pal["HOVER"], pal["AHOVER"]
         cfg = ai_mod.sanitize_ai_config(self.ctrl.ai_cfg)
         win = tk.Toplevel(self.root)
         win.title("AI 设置")
@@ -3059,8 +3090,8 @@ class App:
         def refresh_toggle():
             on = enabled_var.get()
             holder["b"].set_colors(ACCENT if on else CARD2,
-                                   "white" if on else TEXT,
-                                   "#3a3e4a" if on else "#dcdce2")
+                                   BG if on else TEXT,
+                                   AHOVER if on else HOVER)
             holder["b"].configure(text="开" if on else "关")
 
         def flip():
@@ -3068,7 +3099,7 @@ class App:
             refresh_toggle()
 
         holder["b"] = RoundedButton(row, "关", flip, CARD2, TEXT,
-                                    "#dcdce2", (FONT, 10), CARD)
+                                    HOVER, (FONT, 10), CARD)
         holder["b"].pack(side="right", padx=18)
         refresh_toggle()
 
@@ -3157,9 +3188,9 @@ class App:
 
         rowb = tk.Frame(body, bg=BG)
         rowb.pack(fill="x", pady=(18, 0))
-        RoundedButton(rowb, "测试", test, CARD2, TEXT, "#dcdce2",
+        RoundedButton(rowb, "测试", test, CARD2, TEXT, HOVER,
                       (FONT, 10), BG).pack(side="left")
-        RoundedButton(rowb, "保存", save, ACCENT, "white", "#3a3e4a",
+        RoundedButton(rowb, "保存", save, ACCENT, BG, AHOVER,
                       (FONT, 10, "bold"), BG).pack(side="right")
 
     def _ai_preset(self, vars_, slot):
