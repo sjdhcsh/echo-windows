@@ -3467,7 +3467,16 @@ class App:
                         text="停止语音" if payload else "开始语音")
         except queue.Empty:
             pass
-        self.root.after(120, self._poll_queue)
+        try:
+            flag = os.path.join(config_dir(), "show.flag")
+            if os.path.exists(flag):
+                os.remove(flag)
+                self.ball.show()
+                self.root.deiconify()
+                self.root.lift()
+        except OSError:
+            pass
+        self.root.after(500, self._poll_queue)
 
     def _append_log(self, msg: str):
         stamp = time.strftime("%H:%M:%S")
@@ -3532,12 +3541,11 @@ def _report_crash(exc: BaseException):
 
 def main():
     if wininput.IS_WINDOWS and not wininput.single_instance_lock():
-        # 已有一个实例在运行
+        # 已在运行：通知它把面板弹出来，不弹提示框
         try:
-            import ctypes
-            ctypes.windll.user32.MessageBoxW(
-                None, "Echo已经在运行了。", APP_TITLE, 0x40)
-        except Exception:
+            with open(os.path.join(config_dir(), "show.flag"), "w") as f:
+                f.write("1")
+        except OSError:
             pass
         return
     try:
