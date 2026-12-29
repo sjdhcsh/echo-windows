@@ -1976,6 +1976,14 @@ class Controller:
         ]
         path = ex_mod.find_app_shortcut(target, roots)
         if not path:
+            # 没装这个应用：有网页版就用浏览器打开
+            url = ex_mod.known_site_url(target)
+            if url:
+                import webbrowser
+                webbrowser.open(url)
+                self.log(f"电脑上没装「{target}」，已用浏览器打开网页版。")
+                self.status(f"正在打开{target}网页版")
+                return True
             return False
         try:
             os.startfile(path)  # noqa: S606 - 启动用户点名的应用快捷方式
