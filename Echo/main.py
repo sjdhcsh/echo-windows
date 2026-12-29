@@ -46,7 +46,7 @@ _EXTENDED_ACTIONS = frozenset(
         "FIND_ALL", "WINDOW", "BROWSER", "FILE_OP", "CLIPBOARD", "PHRASE",
         "ALIAS", "MACRO", "TIMER", "DICTATE", "DELETE_LAST", "UNDO_TYPE",
         "ZOOM", "HSCROLL", "WAIT", "DIAGNOSTICS", "HELP", "CLEAR_HISTORY",
-        "MAGNIFIER", "PRIVACY_MASK", "TASK_QUEUE", "SEND_TEXT",
+        "MAGNIFIER", "DRAW", "PRIVACY_MASK", "TASK_QUEUE", "SEND_TEXT",
         "COPY_ANNOTATED", "WAIT_FOR", "EXTRACT_TABLE", "IMAGE_OCR",
         "SPEAK_TOGGLE", "PERMISSION_WIZARD", "MINI_BAR", "SYSTEM",
         "REPEAT_LAST"))
@@ -677,8 +677,8 @@ class Controller:
             self.log("听到了动作但没听清目标，请说全一点，"
                      "例如“点击微信”“打开设置”“输入你好”。")
         else:
-            self.log("没听懂这句，可以试试：点击微信 / 打开设置 / "
-                     "向下滚动 / 输入你好 / 帮助")
+            self.log(f"没听懂「{text}」，可以试试：点击微信 / 打开设置 / "
+                     "画一只恐龙 / 帮助")
         self.status("没听懂，请重说")
         return False
 

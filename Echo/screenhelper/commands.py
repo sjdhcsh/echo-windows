@@ -683,7 +683,7 @@ def _parse_extended(text: str, compact: str, raw: str):
         return C(WINDOW, target=_strip_target(m.group(1)),
                  extra={"op": "switch_to"})
     # 在屏幕上画画：画一只恐龙 / 画个爱心
-    m = re.match(r"^画(?:一只|一个|个|一幅|幅)?(.+)$", compact)
+    m = re.match(r"^(?:给我|帮我|请)?画(?:一只|一个|个|一幅|幅)?(.+?)(?:吧|呀|啊)?$", compact)
     if m and not m.group(1).startswith(("框", "圈", "箭头")) \
             and "标记" not in m.group(1):
         return C(DRAW, target=_strip_target(m.group(1)))
