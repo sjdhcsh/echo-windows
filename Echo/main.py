@@ -3242,14 +3242,22 @@ class App:
         threading.Thread(target=work, daemon=True).start()
 
     def _toggle_detail(self):
+        # 展开时把窗口拉高，不然目标列表和日志被挤没
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        x, y = self.root.winfo_x(), self.root.winfo_y()
         if self._detail_open.get():
             self._detail.pack_forget()
             self._detail_open.set(False)
             self._detail_btn.configure(text="展开")
+            self.root.geometry(f"{w}x{max(700, h - 340)}+{x}+{y}")
         else:
             self._detail.pack(fill="both", expand=True, pady=(0, 6))
             self._detail_open.set(True)
             self._detail_btn.configure(text="收起")
+            max_h = self.root.winfo_screenheight() - 60
+            new_h = min(max_h, h + 340)
+            new_y = max(0, min(y, self.root.winfo_screenheight() - new_h))
+            self.root.geometry(f"{w}x{new_h}+{x}+{new_y}")
 
     def _on_options(self):
         if not hasattr(self, "continuous_var"):
