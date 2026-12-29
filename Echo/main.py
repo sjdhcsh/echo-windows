@@ -2751,6 +2751,28 @@ class App:
                 self.ctrl.log(f"自动更新检查失败（不影响使用）：{e}")
             _t.sleep(60)    # 每分钟查一次
 
+    def _on_update_btn(self):
+        self.update_var.set("检查中…")
+
+        def work():
+            app_dir = os.path.dirname(os.path.abspath(__file__))
+            try:
+                cur = upd_mod.local_version(app_dir)
+                new = upd_mod.remote_version()
+                if new > cur:
+                    self.root.after(0, lambda: self.update_var.set(
+                        f"更新到 v{new}…"))
+                    upd_mod.apply_update(app_dir)
+                    self.root.after(0, self._restart_self)
+                else:
+                    self.root.after(0, lambda: self.update_var.set(
+                        f"已是最新 v{cur}"))
+            except Exception:
+                self.root.after(0, lambda: self.update_var.set(
+                    "连不上更新服务器"))
+
+        threading.Thread(target=work, daemon=True).start()
+
     def _restart_self(self):
         import subprocess
         app_dir = os.path.dirname(os.path.abspath(__file__))
@@ -3030,6 +3052,20 @@ class App:
                 AHOVER if cur else HOVER, (FONT, 10), CARD)
             b.pack(side="right", padx=3)
             theme_btns[theme] = b
+
+        divider()
+        r = setting_row("更新")
+        self.update_var = tk.StringVar(value="")
+        tk.Label(r, textvariable=self.update_var, bg=CARD, fg=MUTED,
+                 font=(FONT, 10)).pack(side="right", padx=(8, 0))
+        RoundedButton(r, "检查更新", self._on_update_btn, CARD2, TEXT,
+                      HOVER, (FONT, 10), CARD).pack(side="right")
+        try:
+            _v = upd_mod.local_version(
+                os.path.dirname(os.path.abspath(__file__)))
+            self.update_var.set(f"当前 v{_v}")
+        except Exception:
+            pass
 
         # ---- 快捷操作 ----
         rowq = tk.Frame(body, bg=BG)
