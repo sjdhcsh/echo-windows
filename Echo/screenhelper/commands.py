@@ -57,6 +57,7 @@ WAIT = "wait"
 DIAGNOSTICS = "diagnostics"
 HELP = "help"
 CLEAR_HISTORY = "clear_history"
+DRAW = "draw"                    # 在屏幕上画简笔画（target=画什么）
 MAGNIFIER = "magnifier"          # 放大镜：target 可空（鼠标处/最后标记）
 PRIVACY_MASK = "privacy_mask"    # extra["op"]=on/off
 TASK_QUEUE = "task_queue"        # extra["op"]=add/list/run/clear
@@ -681,6 +682,11 @@ def _parse_extended(text: str, compact: str, raw: str):
     if m and m.group(1) not in ("下一个桌面", "上一个桌面"):
         return C(WINDOW, target=_strip_target(m.group(1)),
                  extra={"op": "switch_to"})
+    # 在屏幕上画画：画一只恐龙 / 画个爱心
+    m = re.match(r"^画(?:一只|一个|个|一幅|幅)?(.+)$", compact)
+    if m and not m.group(1).startswith(("框", "圈", "箭头")) \
+            and "标记" not in m.group(1):
+        return C(DRAW, target=_strip_target(m.group(1)))
     # 关闭指定应用：关闭微信 / 关掉记事本（窗口/标签等已在上面处理）
     m = re.match(r"^(?:关闭|关掉)(.+?)(?:窗口|软件|应用)?$", compact)
     if m and m.group(1) not in ("当前", "这个", "图片", "隐私遮罩", "播报", "标签", "当前标签", "这个标签"):

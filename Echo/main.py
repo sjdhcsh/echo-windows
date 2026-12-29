@@ -1028,6 +1028,18 @@ class Controller:
                 return self._browser(command)
             if action == A.FILE_OP:
                 return self._file_op(command)
+            if action == A.DRAW:
+                strokes = ex_mod.DRAWINGS.get(command.target)
+                if strokes:
+                    self.q.put(("draw_shape", strokes))
+                    self.log(f"画好了：一只{command.target}。"
+                             "说“擦掉标记”可以擦掉。")
+                    self.status(f"画了{command.target}")
+                    return True
+                # 不会画的就找图片放出来
+                command.action = A.IMAGE_SEARCH
+                command.text = command.target
+                return self._image(command)
             if action in (A.IMAGE_PIN, A.IMAGE_PASTE, A.IMAGE_CLOSE,
                           A.SCREENSHOT_PIN, A.SAVE_ANNOTATED, A.SCREENSHOT,
                           A.COPY_ANNOTATED, A.IMAGE_SEARCH, A.IMAGE_NEXT):
@@ -2284,6 +2296,27 @@ class Marker:
         self.win.deiconify()
         self.win.lift()
 
+    def draw_strokes(self, strokes, seconds=20):
+        """在屏幕中央画简笔画，透明置顶、鼠标穿透。"""
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        size = min(sw, sh) * 0.55
+        ox, oy = (sw - size) / 2, (sh - size) / 2
+        self.win.geometry(f"{sw}x{sh}+0+0")
+        self.canvas.delete("all")
+        for stroke in strokes:
+            pts = []
+            for x, y in stroke:
+                pts += [ox + x / 100 * size, oy + y / 100 * size]
+            if len(pts) == 2:
+                pts += [pts[0] + 4, pts[1] + 4]
+            self.canvas.create_line(*pts, fill="#22c55e", width=6,
+                                    capstyle="round", joinstyle="round",
+                                    smooth=True)
+        self.win.deiconify()
+        self.win.lift()
+        self._make_click_through()
+        self.root.after(seconds * 1000, self.hide)
+
     def show_many(self, candidates: list):
         """重名候选编号标记：第1个/第2个…直接标在屏幕上。"""
         self.hide()
@@ -3460,6 +3493,8 @@ class App:
                     self._image_pins = []
                 elif kind == "choose_image":
                     self._choose_image(payload)
+                elif kind == "draw_shape":
+                    self.marker.draw_strokes(payload)
                 elif kind == "hide_marker":
                     self.marker.hide()
                 elif kind == "speech_state":
