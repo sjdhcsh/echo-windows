@@ -2690,19 +2690,21 @@ class App:
     def _check_update(self):
         """启动时查 GitHub 新版，有就自动更新并重启。失败静默。"""
         import time as _t
-        _t.sleep(3)
         app_dir = os.path.dirname(os.path.abspath(__file__))
-        try:
-            cur = upd_mod.local_version(app_dir)
-            new = upd_mod.remote_version()
-            if new <= cur:
-                return
-            self.ctrl.log(f"发现新版 v{new}，正在自动更新…")
-            upd_mod.apply_update(app_dir)
-            self.ctrl.log(f"已更新到 v{new}，正在重启。")
-            self.root.after(0, self._restart_self)
-        except Exception as e:
-            self.ctrl.log(f"自动更新检查失败（不影响使用）：{e}")
+        while True:
+            _t.sleep(3)
+            try:
+                cur = upd_mod.local_version(app_dir)
+                new = upd_mod.remote_version()
+                if new > cur:
+                    self.ctrl.log(f"发现新版 v{new}，正在自动更新…")
+                    upd_mod.apply_update(app_dir)
+                    self.ctrl.log(f"已更新到 v{new}，正在重启。")
+                    self.root.after(0, self._restart_self)
+                    return
+            except Exception as e:
+                self.ctrl.log(f"自动更新检查失败（不影响使用）：{e}")
+            _t.sleep(600)   # 每 10 分钟查一次，不用重启才更新
 
     def _restart_self(self):
         import subprocess
