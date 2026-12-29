@@ -377,8 +377,8 @@ def parse_command(raw: str) -> Command:
         (DOUBLE_CLICK, r"^(双击|点两下|连点两下)(.+)$"),
         (RIGHT_CLICK, r"^(右键点击|右键点|右键|点右键)(.+)$"),
         (FIND, r"^(只找|查找|找一下|找到|找找|找)(.+)$"),
-        (OPEN, r"^(打开|启动|运行|开启)(.+)$"),
-        (CLICK, r"^(点击|点一下|点开|点|选择|选|按一下|按下|进入)(.+)$"),
+        (OPEN, r"^(打开|启动|运行|开启|点开)(.+)$"),
+        (CLICK, r"^(点击|点一下|点|选择|选|按一下|按下|进入)(.+)$"),
     ]
     for action, pat in patterns:
         m = re.match(pat, compact)

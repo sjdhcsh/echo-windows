@@ -1962,7 +1962,8 @@ class Controller:
             return False
 
 
-    def _launch_app_by_name(self, target: str) -> bool:
+    def _launch_app_by_name(self, target: str,
+                            allow_search: bool = False) -> bool:
         """画面上没找到图标时，去桌面/开始菜单找快捷方式直接启动。"""
         if not wininput.IS_WINDOWS:
             return False
@@ -1978,11 +1979,21 @@ class Controller:
         if not path:
             # 没装这个应用：有网页版就用浏览器打开
             url = ex_mod.known_site_url(target)
+            import webbrowser
             if url:
-                import webbrowser
                 webbrowser.open(url)
                 self.log(f"电脑上没装「{target}」，已用浏览器打开网页版。")
                 self.status(f"正在打开{target}网页版")
+                return True
+            if allow_search:
+                # 不认识的应用也别干等：搜官网/网页版给用户
+                from urllib.parse import quote
+                webbrowser.open(
+                    "https://cn.bing.com/search?q="
+                    + quote(f"{target} 官网 网页版"))
+                self.log(f"电脑上没装「{target}」，已在浏览器搜索它的"
+                         "官网/网页版。")
+                self.status(f"正在搜索{target}")
                 return True
             return False
         try:
@@ -2003,7 +2014,9 @@ class Controller:
                            position=command.position)
         if not result.found:
             if command.action in (cmd_mod.CLICK, cmd_mod.OPEN):
-                if self._launch_app_by_name(command.target):
+                if self._launch_app_by_name(
+                        command.target,
+                        allow_search=command.action == cmd_mod.OPEN):
                     return True
             near = "、".join(c.name for _, c in result.ranked[:5])
             self.log(f"没找到「{command.target}」。"
