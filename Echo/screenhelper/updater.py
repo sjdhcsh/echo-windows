@@ -10,7 +10,7 @@ import urllib.request
 import zipfile
 
 REPO = "sjdhcsh/echo-windows"
-VERSION_URL = f"https://raw.githubusercontent.com/{REPO}/main/Echo/version.txt"
+VERSION_URL = f"https://api.github.com/repos/{REPO}/contents/Echo/version.txt?ref=main"
 ZIP_URL = f"https://codeload.github.com/{REPO}/zip/refs/heads/main"
 SKIP = {"echo-start.log"}
 
@@ -26,8 +26,9 @@ def local_version(app_dir):
 
 def remote_version(timeout=8):
     req = urllib.request.Request(
-        VERSION_URL + f"?t={int(time.time())}",
+        VERSION_URL,
         headers={"User-Agent": "Echo-Updater",
+                 "Accept": "application/vnd.github.raw+json",
                  "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return int(r.read().decode("utf-8").strip())
