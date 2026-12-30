@@ -17,7 +17,7 @@ class TestAiConfig(unittest.TestCase):
         self.assertFalse(ai.slot_ready(cfg, "vision"))
         # 用户分工：看屏+拆步骤 GPT，其他 DeepSeek
         self.assertEqual(cfg["vision"]["provider"], "Gemini（免费层）")
-        self.assertEqual(cfg["plan"]["provider"], "GPT")
+        self.assertEqual(cfg["plan"]["provider"], "Gemini（免费层）")
         self.assertEqual(cfg["chat"]["provider"], "DeepSeek")
 
     def test_sanitize_and_roundtrip(self):
