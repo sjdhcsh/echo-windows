@@ -2925,7 +2925,7 @@ class App:
         btn(row3, "执行", self._send_command, primary=True).pack(side="left")
         tk.Label(body, bg=BG, fg=MUTED, font=(FONT, 9), anchor="w",
                  text="比如：点开微信 / 找一张奶蛙的图片 / 问AI：屏幕上有什么"
-                 ).pack(fill="x", pady=(2, 14))
+                 ).pack(fill="x", pady=(2, 8))
 
         # ---- 设置（一行一个） ----
         card = tk.Frame(body, bg=CARD)
@@ -3077,7 +3077,7 @@ class App:
 
         # ---- 快捷操作 ----
         rowq = tk.Frame(body, bg=BG)
-        rowq.pack(fill="x", pady=(14, 0))
+        rowq.pack(fill="x", pady=(8, 0))
         btn(rowq, "擦掉标记", lambda: self.ctrl.handle_command_async(
             "清除标记", "界面")).pack(side="left", padx=(0, 6))
         btn(rowq, "识别", self._on_scan_btn).pack(side="left", padx=3)
@@ -3151,20 +3151,20 @@ class App:
         win = tk.Toplevel(self.root)
         win.title("AI 设置")
         win.configure(bg=BG)
-        win.geometry("520x840")
+        win.geometry(f"520x{min(760, win.winfo_screenheight() - 80)}")
         win.transient(self.root)
         body = tk.Frame(win, bg=BG)
-        body.pack(fill="both", expand=True, padx=28, pady=20)
+        body.pack(fill="both", expand=True, padx=24, pady=12)
         tk.Label(body, text="AI", bg=BG, fg=TEXT,
-                 font=(FONT, 18, "bold")).pack(anchor="w")
+                 font=(FONT, 16, "bold")).pack(anchor="w")
         tk.Label(body, text="默认关。不填 Key 不联网、不花钱。",
                  bg=BG, fg=MUTED, font=(FONT, 10)).pack(anchor="w",
-                                                          pady=(2, 14))
+                                                          pady=(2, 8))
         enabled_var = tk.BooleanVar(value=bool(cfg["enabled"]))
         row = tk.Frame(body, bg=CARD)
         row.pack(fill="x")
         tk.Label(row, text="启用 AI", bg=CARD, fg=TEXT,
-                 font=(FONT, 11)).pack(side="left", padx=18, pady=12)
+                 font=(FONT, 11)).pack(side="left", padx=16, pady=7)
         holder = {}
 
         def refresh_toggle():
@@ -3187,7 +3187,7 @@ class App:
         for slot, title in (("vision", "看屏"), ("plan", "拆步骤"),
                             ("chat", "聊天翻译")):
             tk.Label(body, text=title, bg=BG, fg=TEXT,
-                     font=(FONT, 12, "bold")).pack(anchor="w", pady=(14, 6))
+                     font=(FONT, 12, "bold")).pack(anchor="w", pady=(9, 4))
             card = tk.Frame(body, bg=CARD)
             card.pack(fill="x")
             vars_ = {}
@@ -3196,7 +3196,8 @@ class App:
                                      ("base_url", "接口", None),
                                      ("api_key", "Key", "*")):
                 r = tk.Frame(card, bg=CARD)
-                r.pack(fill="x", padx=18, pady=4)
+                if key != "base_url":
+                    r.pack(fill="x", padx=16, pady=2)
                 tk.Label(r, text=label, bg=CARD, fg=TEXT, width=7,
                          anchor="w", font=(FONT, 11)).pack(side="left")
                 var = tk.StringVar(value=cfg[slot][key])
@@ -3216,7 +3217,7 @@ class App:
             fields[slot] = vars_
         tk.Label(body, text="Key 只存在这台电脑。看屏时截图会发给看屏的服务商。",
                  bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w",
-                                                         pady=(14, 0))
+                                                         pady=(8, 0))
         result_var = tk.StringVar(value="")
         tk.Label(body, textvariable=result_var, bg=BG, fg=MUTED,
                  font=(FONT, 10)).pack(anchor="w", pady=(6, 0))
@@ -3267,7 +3268,7 @@ class App:
             threading.Thread(target=work, daemon=True).start()
 
         rowb = tk.Frame(body, bg=BG)
-        rowb.pack(fill="x", pady=(18, 0))
+        rowb.pack(fill="x", pady=(10, 0), side="bottom")
         RoundedButton(rowb, "测试", test, CARD2, TEXT, HOVER,
                       (FONT, 10), BG).pack(side="left")
         RoundedButton(rowb, "保存", save, ACCENT, BG, AHOVER,
