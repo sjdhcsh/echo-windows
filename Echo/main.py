@@ -1024,6 +1024,11 @@ class Controller:
                         lambda: self._window_now("close_desktop"))
                 if op == "switch_to":
                     return self._switch_to_window(command.target)
+                if op in ("min_app", "max_app"):
+                    if not self._switch_to_window(command.target):
+                        return False
+                    return self._window_now(
+                        "min" if op == "min_app" else "max")
                 if op == "close_app":
                     return self._ask_confirm(
                         f"关闭「{command.target}」",

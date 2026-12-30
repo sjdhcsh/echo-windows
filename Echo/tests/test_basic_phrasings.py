@@ -61,3 +61,31 @@ class BasicPhrasingsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestV31Phrasings(unittest.TestCase):
+    def test_window_and_clear(self):
+        from screenhelper.commands import parse_command
+        self.assertEqual(parse_command("回桌面").extra["op"], "desktop")
+        self.assertEqual(parse_command("关闭这个窗口").extra["op"], "close")
+        c = parse_command("最小化微信")
+        self.assertEqual((c.extra["op"], c.target), ("min_app", "微信"))
+        self.assertEqual(parse_command("擦掉").action, "clear_marks")
+        self.assertEqual(parse_command("发送").action, "send_text")
+        self.assertEqual(parse_command("回车").action, "key")
+
+    def test_common_needs(self):
+        from screenhelper.commands import parse_command
+        for phrase in ("查一下快递", "我的快递到哪了", "我想听周杰伦",
+                       "来首歌", "导航到公司", "红烧肉的做法",
+                       "美元汇率", "hello是什么意思", "一加一等于几",
+                       "附近有什么好吃的", "我想吃火锅"):
+            c = parse_command(phrase)
+            self.assertEqual(c.action, "browser", phrase)
+            self.assertEqual(c.extra.get("op"), "url", phrase)
+
+    def test_drawings_colored(self):
+        from screenhelper.extras import DRAWINGS
+        for name in ("恐龙", "猫", "爱心", "太阳", "火箭"):
+            self.assertTrue(all(isinstance(s, tuple) for s in DRAWINGS[name]),
+                            name)

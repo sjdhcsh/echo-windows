@@ -964,6 +964,12 @@ DRAWINGS = {
         [(62, 68), (62, 78), (74, 78), (74, 68)],
     ],
 }
+_DRAWING_COLORS = {"恐龙": "#22c55e", "猫": "#f59e0b", "爱心": "#ef4444",
+                   "星星": "#eab308", "房子": "#38bdf8", "太阳": "#f97316",
+                   "鱼": "#06b6d4", "花": "#ec4899", "火箭": "#a78bfa",
+                   "树": "#16a34a", "汽车": "#60a5fa"}
+for _name, _color in _DRAWING_COLORS.items():
+    DRAWINGS[_name] = [(_color, _stroke) for _stroke in DRAWINGS[_name]]
 DRAWINGS["小猫"] = DRAWINGS["猫"]
 DRAWINGS["心"] = DRAWINGS["爱心"]
 DRAWINGS["五角星"] = DRAWINGS["星星"]

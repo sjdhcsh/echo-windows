@@ -557,7 +557,8 @@ def _parse_extended(text: str, compact: str, raw: str):
         return C(WAIT_FOR, target=_strip_target(m.group(1) + "加载"),
                  amount=30, extra=extra)
     if compact in ("清除标记", "去掉标记", "清除所有标记", "取消标记",
-                   "擦掉标记", "擦掉所有标记", "把标记擦掉", "擦标记"):
+                   "擦掉标记", "擦掉所有标记", "把标记擦掉", "擦标记",
+                   "擦掉", "擦掉画", "把画擦掉", "清除画"):
         return C(CLEAR_MARKS)
     if compact in ("下一步", "继续下一步", "然后呢"):
         return C(NEXT_STEP)
@@ -568,7 +569,7 @@ def _parse_extended(text: str, compact: str, raw: str):
         return C(DELETE_LAST)
     # 发送与输入分开：输入只打字，发送单独确认（防误发）
     if compact in ("发送消息", "发出去", "发送这段", "把这段发出去",
-                   "发送刚才输入的"):
+                   "发送刚才输入的", "发送", "把这句话发出去", "发消息"):
         return C(SEND_TEXT)
     # 长文本预览：先看再确认输入
     m = re.match(r"^(?:预览输入|先预览)[:：]?\s*(.+)$", text)
@@ -669,7 +670,9 @@ def _parse_extended(text: str, compact: str, raw: str):
         "窗口靠左": "left", "靠右分屏": "right", "窗口靠右": "right",
         "左分屏": "left", "右分屏": "right", "关闭窗口": "close",
         "关掉窗口": "close", "切换窗口": "switch", "下一个窗口": "switch",
-        "显示桌面": "desktop", "回到桌面": "desktop",
+        "显示桌面": "desktop", "回到桌面": "desktop", "回桌面": "desktop",
+        "关闭这个窗口": "close", "关掉这个窗口": "close",
+        "关闭当前窗口": "close",
         "下一个桌面": "next_desktop", "切换到下一个桌面": "next_desktop",
         "上一个桌面": "prev_desktop", "切换到上一个桌面": "prev_desktop",
         "新建桌面": "new_desktop", "新建虚拟桌面": "new_desktop",
@@ -683,6 +686,10 @@ def _parse_extended(text: str, compact: str, raw: str):
     }
     if compact in window_ops:
         return C(WINDOW, extra={"op": window_ops[compact]})
+    m = re.match(r"^(最小化|最大化)(.+?)(?:窗口)?$", compact)
+    if m and m.group(2) not in ("所有", "全部"):
+        return C(WINDOW, target=_strip_target(m.group(2)),
+                 extra={"op": "min_app" if m.group(1) == "最小化" else "max_app"})
     # 切到指定窗口：切到微信窗口 / 切换到记事本
     m = re.match(r"^(?:切到|切换到)(.+?)(?:窗口)?$", compact)
     if m and m.group(1) not in ("下一个桌面", "上一个桌面"):
@@ -725,15 +732,17 @@ def _parse_extended(text: str, compact: str, raw: str):
                     + _up.quote(m.group(1)))
     if compact in ("看新闻", "新闻", "今日新闻", "热点新闻"):
         return _web("https://news.baidu.com")
-    if compact in ("查快递", "快递", "我的快递", "快递到哪了"):
+    if compact in ("查快递", "快递", "我的快递", "快递到哪了",
+                   "查一下快递", "我的快递到哪了", "快递查一下", "查查快递"):
         return _web("https://www.kuaidi100.com")
     m = re.match(r"^翻译[:：]?(.+)$", text)
     if m:
         return _web("https://fanyi.baidu.com/#en/zh/"
                     + _up.quote(m.group(1).strip()))
-    if compact in ("订外卖", "点外卖", "外卖", "饿了", "我要吃饭"):
+    if compact in ("订外卖", "点外卖", "外卖", "饿了", "我要吃饭",
+                   "附近有什么好吃的", "附近好吃的", "有什么好吃的"):
         return _web("https://www.meituan.com")
-    m = re.match(r"^(?:导航去|去|怎么去)(.+)$", compact)
+    m = re.match(r"^(?:导航去|导航到|去|怎么去)(.+)$", compact)
     if m and compact.startswith("导航"):
         return _web("https://ditu.amap.com/search?query="
                     + _up.quote(m.group(1)))
@@ -765,8 +774,30 @@ def _parse_extended(text: str, compact: str, raw: str):
         return C(SYSTEM, extra={"op": "brightness_up"})
     if compact in ("调暗一点", "暗一点"):
         return C(SYSTEM, extra={"op": "brightness_down"})
+    m = re.match(r"^(?:想吃|吃)(.+)$", compact)
+    if m and len(m.group(1)) <= 10:
+        return _search("附近 " + m.group(1))
+    m = re.match(r"^(.+?)的做法$", compact)
+    if m:
+        return _search(m.group(1) + " 做法")
+    m = re.match(r"^(.+?)汇率$", compact)
+    if m:
+        return _search(compact)
+    m = re.match(r"^(.+?)是什么意思$", compact)
+    if m:
+        return _web("https://fanyi.baidu.com/#en/zh/" + _up.quote(m.group(1)))
+    if re.match(r"^[一二三四五六七八九十百千万亿点0-9]+[加减乘除][一二三四五六七八九十百千万亿点0-9]+等于几$", compact):
+        return _search(compact)
+    if compact in ("打车", "叫车", "叫出租车", "打出租车"):
+        return _web("https://ditu.amap.com")
+    if compact in ("订酒店", "订机票", "买机票", "机票", "酒店"):
+        return _search(compact)
+    if compact == "重命名":
+        return C(KEY, key_name="f2")
+    if compact in ("回车", "按一下回车", "敲回车"):
+        return C(KEY, key_name="回车")
     # 听歌：电脑没装音乐软件也开网页版
-    m = re.match(r"^(?:我要|我想|帮我)?(?:听|放|播放)(?:一?首|点)?(.+?)?(?:的)?歌(?:曲)?$", compact)
+    m = re.match(r"^(?:我要|我想|帮我)?(?:听|放|播放|来)(?:一?首|点)?(.+?)?(?:的)?歌(?:曲)?$", compact)
     if m or compact in ("听歌", "放歌", "播放音乐", "听音乐", "我要听歌"):
         who = (m.group(1) if m else "") or ""
         if who in ("", "一", "点"):
@@ -774,6 +805,10 @@ def _parse_extended(text: str, compact: str, raw: str):
         import urllib.parse
         return C(BROWSER, text="https://music.163.com/#/search/m/?s="
                  + urllib.parse.quote(who), extra={"op": "url"})
+    m = re.match(r"^听(.+)$", compact)
+    if m and "小说" not in compact and "书" not in compact:
+        return C(BROWSER, text="https://music.163.com/#/search/m/?s="
+                 + _up.quote(m.group(1)), extra={"op": "url"})
     # 小游戏：电脑上没有就开网页小游戏
     m = re.match(r"^(?:我要|我想|帮我)?(?:玩|打)(?:一?个|一?把|点)?(.+?)?(?:小)?游戏$", compact)
     if m or compact in ("小游戏", "玩游戏", "打游戏", "我要玩小游戏"):
