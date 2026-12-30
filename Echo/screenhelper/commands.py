@@ -710,6 +710,29 @@ def _parse_extended(text: str, compact: str, raw: str):
     if m and m.group(1) not in ("当前", "这个", "图片", "隐私遮罩", "播报", "标签", "当前标签", "这个标签", "标签页", "当前标签页", "这个标签页"):
         return C(WINDOW, target=_strip_target(m.group(1)),
                  extra={"op": "close_app"})
+    # 听歌：电脑没装音乐软件也开网页版
+    m = re.match(r"^(?:我要|我想|帮我)?(?:听|放|播放)(?:一?首|点)?(.+?)?(?:的)?歌(?:曲)?$", compact)
+    if m or compact in ("听歌", "放歌", "播放音乐", "听音乐", "我要听歌"):
+        who = (m.group(1) if m else "") or ""
+        if who in ("", "一", "点"):
+            return C(BROWSER, text="https://music.163.com", extra={"op": "url"})
+        import urllib.parse
+        return C(BROWSER, text="https://music.163.com/#/search/m/?s="
+                 + urllib.parse.quote(who), extra={"op": "url"})
+    # 小游戏：电脑上没有就开网页小游戏
+    m = re.match(r"^(?:我要|我想|帮我)?(?:玩|打)(?:一?个|一?把|点)?(.+?)?(?:小)?游戏$", compact)
+    if m or compact in ("小游戏", "玩游戏", "打游戏", "我要玩小游戏"):
+        name = (m.group(1) if m else "") or ""
+        if name in ("", "一", "点", "小"):
+            return C(BROWSER, text="https://www.4399.com", extra={"op": "url"})
+        import urllib.parse
+        return C(BROWSER, text="https://so2.4399.com/search/search.php?k="
+                 + urllib.parse.quote(name), extra={"op": "url"})
+    m = re.match(r"^(?:我要|我想|帮我)?玩(.+)$", compact)
+    if m and len(m.group(1)) <= 8:
+        import urllib.parse
+        return C(BROWSER, text="https://so2.4399.com/search/search.php?k="
+                 + urllib.parse.quote(m.group(1)), extra={"op": "url"})
     # 浏览器
     m = re.match(r"^打开网址[:：]?(.+)$", text)
     if m:
