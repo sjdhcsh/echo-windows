@@ -56,10 +56,12 @@ PRESETS = {
 SLOTS = ("vision", "plan", "chat")
 
 _SLOT_DEFAULTS = {
-    "vision": {"provider": "GPT", "model": "gpt-6.1-terra",
-               "base_url": PRESETS["GPT"]["base_url"], "api_key": ""},
-    "plan": {"provider": "GPT", "model": "gpt-6-luna",
-             "base_url": PRESETS["GPT"]["base_url"], "api_key": ""},
+    "vision": {"provider": "智谱GLM（免费）", "model": "glm-4.6v-flash",
+               "base_url": PRESETS["智谱GLM（免费）"]["base_url"],
+               "api_key": ""},
+    "plan": {"provider": "智谱GLM（免费）", "model": "glm-4.7-flash",
+             "base_url": PRESETS["智谱GLM（免费）"]["base_url"],
+             "api_key": ""},
     "chat": {"provider": "DeepSeek", "model": "deepseek-chat",
              "base_url": PRESETS["DeepSeek"]["base_url"], "api_key": ""},
 }
@@ -84,9 +86,10 @@ def sanitize_ai_config(raw) -> dict:
         for key in ("provider", "model", "base_url", "api_key"):
             if isinstance(src.get(key), str):
                 cfg[slot][key] = src[key].strip()[:500]
-    if (cfg["vision"]["provider"] == "通义千问"
-            and not cfg["vision"]["api_key"]):
-        cfg["vision"] = dict(_SLOT_DEFAULTS["vision"])
+    for slot in ("vision", "plan"):
+        if (cfg[slot]["provider"] in ("通义千问", "GPT")
+                and not cfg[slot]["api_key"]):
+            cfg[slot] = dict(_SLOT_DEFAULTS[slot])
     return cfg
 
 
