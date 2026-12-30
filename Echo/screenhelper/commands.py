@@ -710,6 +710,61 @@ def _parse_extended(text: str, compact: str, raw: str):
     if m and m.group(1) not in ("当前", "这个", "图片", "隐私遮罩", "播报", "标签", "当前标签", "这个标签", "标签页", "当前标签页", "这个标签页"):
         return C(WINDOW, target=_strip_target(m.group(1)),
                  extra={"op": "close_app"})
+    # 常用需求：没装对应软件就开网页版/搜索，不放弃
+    import urllib.parse as _up
+    def _web(url):
+        return C(BROWSER, text=url, extra={"op": "url"})
+    def _search(q):
+        return _web("https://cn.bing.com/search?q=" + _up.quote(q))
+    m = re.match(r"^(?:我要|我想|帮我)?看(.+?)(?:的)?(?:视频|电影|电视剧|动漫|直播)?$", compact)
+    if compact in ("看视频", "看电影", "看电视剧", "看动漫", "看直播", "我要看视频"):
+        return _web("https://www.bilibili.com")
+    if m and ("视频" in compact or "电影" in compact or "电视剧" in compact
+              or "动漫" in compact) and m.group(1) not in ("", "一", "点"):
+        return _web("https://search.bilibili.com/all?keyword="
+                    + _up.quote(m.group(1)))
+    if compact in ("看新闻", "新闻", "今日新闻", "热点新闻"):
+        return _web("https://news.baidu.com")
+    if compact in ("查快递", "快递", "我的快递", "快递到哪了"):
+        return _web("https://www.kuaidi100.com")
+    m = re.match(r"^翻译[:：]?(.+)$", text)
+    if m:
+        return _web("https://fanyi.baidu.com/#en/zh/"
+                    + _up.quote(m.group(1).strip()))
+    if compact in ("订外卖", "点外卖", "外卖", "饿了", "我要吃饭"):
+        return _web("https://www.meituan.com")
+    m = re.match(r"^(?:导航去|去|怎么去)(.+)$", compact)
+    if m and compact.startswith("导航"):
+        return _web("https://ditu.amap.com/search?query="
+                    + _up.quote(m.group(1)))
+    if compact in ("地图", "打开地图", "导航"):
+        return _web("https://ditu.amap.com")
+    if compact in ("买东西", "购物", "网上购物"):
+        return _web("https://www.taobao.com")
+    m = re.match(r"^(?:买|购买)(.+)$", compact)
+    if m and len(m.group(1)) <= 12:
+        return _web("https://s.taobao.com/search?q=" + _up.quote(m.group(1)))
+    if compact in ("看小说", "小说"):
+        return _web("https://www.qidian.com")
+    m = re.match(r"^(?:看|读)小说(.+)$", compact)
+    if m:
+        return _search(m.group(1) + " 小说")
+    if compact in ("听小说", "听书"):
+        return _web("https://www.ximalaya.com")
+    m = re.match(r"^(?:查)?菜谱[:：]?(.+)?$", compact)
+    if compact.startswith("菜谱") or compact.startswith("查菜谱"):
+        return _search(((m.group(1) or "") + " 菜谱做法").strip())
+    m = re.match(r"^怎么做(.+)$", compact)
+    if m:
+        return _search(m.group(1) + " 做法")
+    if compact in ("查汇率", "汇率", "查一下汇率"):
+        return _search("汇率")
+    if compact in ("记事本", "打开记事本", "写笔记", "记笔记"):
+        return C(SYSTEM, extra={"op": "launch", "app": "notepad"})
+    if compact in ("调亮一点", "亮一点"):
+        return C(SYSTEM, extra={"op": "brightness_up"})
+    if compact in ("调暗一点", "暗一点"):
+        return C(SYSTEM, extra={"op": "brightness_down"})
     # 听歌：电脑没装音乐软件也开网页版
     m = re.match(r"^(?:我要|我想|帮我)?(?:听|放|播放)(?:一?首|点)?(.+?)?(?:的)?歌(?:曲)?$", compact)
     if m or compact in ("听歌", "放歌", "播放音乐", "听音乐", "我要听歌"):
