@@ -133,7 +133,7 @@ _VERB_FIXES = [
 
 # 口语填充词（句首），去掉不影响命令
 _FILLERS = ("请帮我", "麻烦你", "麻烦", "帮我", "请你", "请", "给我", "劳驾",
-            "那个", "就是", "嗯", "啊", "喂")
+            "我想", "我要", "那个", "就是", "嗯", "啊", "喂")
 
 
 @dataclass
@@ -339,11 +339,13 @@ def parse_command(raw: str) -> Command:
 
     # 滚动到头/到底
     if compact in ("滚到底部", "滚动到底部", "翻到底部", "到最下面",
-                   "滚到最下面", "页面底部"):
+                   "滚到最下面", "页面底部", "回到底部", "到底部",
+                   "回到最下面"):
         return Command(SCROLL, direction=-1, amount=30, raw=raw,
                        extra={"edge": "bottom"})
     if compact in ("回到顶部", "滚到顶部", "滚动到顶部", "翻到顶部",
-                   "到最上面", "滚到最上面", "页面顶部"):
+                   "到最上面", "滚到最上面", "页面顶部", "回到最上面",
+                   "回顶部"):
         return Command(SCROLL, direction=1, amount=30, raw=raw,
                        extra={"edge": "top"})
     # 滚动
@@ -378,13 +380,14 @@ def parse_command(raw: str) -> Command:
         (DOUBLE_CLICK, r"^(双击|点两下|连点两下)(.+)$"),
         (RIGHT_CLICK, r"^(右键点击|右键点|右键|点右键)(.+)$"),
         (FIND, r"^(只找|查找|找一下|找到|找找|找)(.+)$"),
-        (OPEN, r"^(打开|启动|运行|开启|点开)(.+)$"),
-        (CLICK, r"^(点击|点一下|点|选择|选|按一下|按下|进入)(.+)$"),
+        (OPEN, r"^(?:打开|启动|运行|开启|点开)(?:一下)?(.+)$"),
+        (CLICK, r"^(点击|点一下|点|选择|选|按一下|按下|按|进入)(.+)$"),
     ]
     for action, pat in patterns:
         m = re.match(pat, compact)
         if m:
-            target, position = extract_position(_strip_target(m.group(2)))
+            target, position = extract_position(
+                _strip_target(m.group(m.lastindex)))
             target = _strip_target(target)
             if target:
                 return Command(action, target=target, position=position,
@@ -513,6 +516,8 @@ def _parse_extended(text: str, compact: str, raw: str):
         "打开画图": "paint", "打开控制面板": "control_panel",
         "打开系统设置": "settings", "打开回收站": "recycle_bin",
         "打开文件资源管理器": "explorer", "打开资源管理器": "explorer",
+        "打开文件管理器": "explorer", "文件管理器": "explorer",
+        "打开文件夹": "explorer",
         "打开此电脑": "explorer", "打开我的电脑": "explorer",
         "打开浏览器": "browser",
     }
@@ -551,7 +556,8 @@ def _parse_extended(text: str, compact: str, raw: str):
             extra["then_target"] = _strip_target(m.group(2))
         return C(WAIT_FOR, target=_strip_target(m.group(1) + "加载"),
                  amount=30, extra=extra)
-    if compact in ("清除标记", "去掉标记", "清除所有标记", "取消标记"):
+    if compact in ("清除标记", "去掉标记", "清除所有标记", "取消标记",
+                   "擦掉标记", "擦掉所有标记", "把标记擦掉", "擦标记"):
         return C(CLEAR_MARKS)
     if compact in ("下一步", "继续下一步", "然后呢"):
         return C(NEXT_STEP)
@@ -682,6 +688,18 @@ def _parse_extended(text: str, compact: str, raw: str):
     if m and m.group(1) not in ("下一个桌面", "上一个桌面"):
         return C(WINDOW, target=_strip_target(m.group(1)),
                  extra={"op": "switch_to"})
+    # 宾语前置：把微信打开 / 微信打开
+    m = re.match(r"^把(.+?)(?:打开|点开|启动)$", compact)
+    if m and m.group(1) not in ("这个", "那个"):
+        return C(OPEN, target=_strip_target(m.group(1)))
+    m = re.match(r"^(.{1,20}?)打开$", compact)
+    if m and not compact.startswith(("打开", "点开", "把", "点击", "点",
+                                     "选择", "选", "按", "进入", "双击",
+                                     "右键", "查找", "找", "标记", "圈出",
+                                     "框出", "教我", "只找")) \
+            and not any(w in m.group(1) for w in
+                        ("点击", "关闭", "关掉", "输入", "搜索", "查找")):
+        return C(OPEN, target=_strip_target(m.group(1)))
     # 在屏幕上画画：画一只恐龙 / 画个爱心
     m = re.match(r"^(?:给我|帮我|请)?画(?:一只|一个|个|一幅|幅)?(.+?)(?:吧|呀|啊)?$", compact)
     if m and not m.group(1).startswith(("框", "圈", "箭头")) \
@@ -689,18 +707,22 @@ def _parse_extended(text: str, compact: str, raw: str):
         return C(DRAW, target=_strip_target(m.group(1)))
     # 关闭指定应用：关闭微信 / 关掉记事本（窗口/标签等已在上面处理）
     m = re.match(r"^(?:关闭|关掉)(.+?)(?:窗口|软件|应用)?$", compact)
-    if m and m.group(1) not in ("当前", "这个", "图片", "隐私遮罩", "播报", "标签", "当前标签", "这个标签"):
+    if m and m.group(1) not in ("当前", "这个", "图片", "隐私遮罩", "播报", "标签", "当前标签", "这个标签", "标签页", "当前标签页", "这个标签页"):
         return C(WINDOW, target=_strip_target(m.group(1)),
                  extra={"op": "close_app"})
     # 浏览器
     m = re.match(r"^打开网址[:：]?(.+)$", text)
     if m:
         return C(BROWSER, text=m.group(1).strip(), extra={"op": "url"})
-    if compact in ("新标签", "新建标签", "打开新标签", "新开一个标签"):
+    if compact in ("新标签", "新建标签", "打开新标签", "新开一个标签",
+                   "新建标签页", "打开新标签页", "新开标签页", "新标签页"):
         return C(BROWSER, extra={"op": "new_tab"})
-    if compact in ("关闭标签", "关掉这个标签", "关闭当前标签"):
+    if compact in ("关闭标签", "关掉这个标签", "关闭当前标签",
+                   "关闭标签页", "关掉标签页", "关闭当前标签页",
+                   "关掉这个标签页"):
         return C(BROWSER, extra={"op": "close_tab"})
-    if compact in ("后退", "页面后退", "返回上一页", "浏览器后退"):
+    if compact in ("后退", "页面后退", "返回上一页", "浏览器后退",
+                   "返回", "回到上一页"):
         return C(BROWSER, extra={"op": "back"})
     if compact in ("前进", "页面前进", "浏览器前进"):
         return C(BROWSER, extra={"op": "forward"})
@@ -721,6 +743,16 @@ def _parse_extended(text: str, compact: str, raw: str):
         return C(BROWSER, extra={"op": "copy_url"})
     if compact in ("恢复页面缩放", "页面实际大小", "缩放恢复默认"):
         return C(BROWSER, extra={"op": "zoom_reset"})
+    # 查天气：面板/AI 示例里就这么写，必须能直接懂（开浏览器搜）
+    m = re.match(r"^(?:查一下|查|看看|看一下)?(今天|明天|后天)?天气"
+                 r"(?:怎么样|如何)?$", compact)
+    if m:
+        return C(BROWSER, text=(m.group(1) or "") + "天气",
+                 extra={"op": "search"})
+    # 用搜索引擎搜：百度搜索猫 / 用百度搜猫
+    m = re.match(r"^(?:用)?(?:百度|谷歌|必应|搜狗)(?:搜索|搜)(.+)$", compact)
+    if m:
+        return C(BROWSER, text=m.group(1), extra={"op": "search"})
     m = re.match(r"^(?:在页面里找|页面查找|查找页面文字)(.+)$", compact)
     if m:
         return C(BROWSER, target=m.group(1), extra={"op": "find"})
@@ -806,7 +838,8 @@ def _parse_extended(text: str, compact: str, raw: str):
         return C(SCREENSHOT_PIN)
     if compact in ("保存标注截图", "保存标记截图", "把标注保存下来"):
         return C(SAVE_ANNOTATED)
-    if compact in ("截图保存", "截个图", "保存截图", "截图"):
+    if compact in ("截图保存", "截个图", "保存截图", "截图", "截屏",
+                   "截个屏", "屏幕截图"):
         return C(SCREENSHOT)
     # 上网找图片：找一张猫的图片 / 给我看奶蛙的图片 / 图片：猫 / 下一张
     if compact in ("下一张", "换一张", "下一张图片", "换个图片"):
