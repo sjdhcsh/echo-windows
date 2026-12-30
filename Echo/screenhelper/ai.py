@@ -164,8 +164,8 @@ def chat_completion(slot_cfg: dict, messages: list, timeout: float = 60.0,
         if "generativelanguage.googleapis.com" in base:
             hint = ("Gemini 要开加速器，并用全局或系统代理模式，"
                     "只代理浏览器的不行。")
-        raise AiError(f"连不上 AI 接口：{e}。{hint}"
-                      "检查网络后再试。") from e
+        raise AiError("连不上 AI 接口（网络被拦或断开）。" + hint
+                      + "检查网络后再试。") from e
     if usage_out is not None and isinstance(data.get("usage"), dict):
         usage_out.append(data["usage"])
     try:

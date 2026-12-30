@@ -3220,7 +3220,8 @@ class App:
                                                          pady=(8, 0))
         result_var = tk.StringVar(value="")
         tk.Label(body, textvariable=result_var, bg=BG, fg=MUTED,
-                 font=(FONT, 10)).pack(anchor="w", pady=(6, 0))
+                 font=(FONT, 10), wraplength=460,
+                 justify="left").pack(anchor="w", pady=(6, 0))
 
         def collect():
             out = {"enabled": bool(enabled_var.get())}
