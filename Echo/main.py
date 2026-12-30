@@ -2660,8 +2660,8 @@ class App:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title(APP_TITLE)
-        self.root.geometry("560x860")
-        self.root.minsize(520, 700)
+        self.root.geometry(f"560x{min(800, self.root.winfo_screenheight() - 60)}")
+        self.root.minsize(520, 620)
         self.q: queue.Queue = queue.Queue()
         self.ctrl = Controller(self.q)
         self.marker = Marker(self.root)
@@ -2884,7 +2884,7 @@ class App:
 
         # ---- 顶部：小球 + 名字 + 状态 ----
         header = tk.Frame(self.root, bg=BG)
-        header.pack(fill="x", pady=(22, 6))
+        header.pack(fill="x", pady=(10, 2))
         icon = tk.Canvas(header, width=72, height=72, bg=BG,
                          highlightthickness=0, bd=0)
         icon.pack()
@@ -2897,7 +2897,7 @@ class App:
                  font=(FONT, 20, "bold")).pack(pady=(4, 0))
         self.status_var = tk.StringVar(value="就绪")
         st = tk.Frame(header, bg=BG)
-        st.pack(pady=(2, 10))
+        st.pack(pady=(2, 6))
         tk.Label(st, text="●", bg=BG, fg=GREEN, font=(FONT, 10)).pack(
             side="left", padx=(0, 4))
         tk.Label(st, textvariable=self.status_var, bg=BG, fg=MUTED,
@@ -2933,7 +2933,7 @@ class App:
 
         def setting_row(label):
             r = tk.Frame(card, bg=CARD)
-            r.pack(fill="x", padx=18, pady=9)
+            r.pack(fill="x", padx=18, pady=5)
             tk.Label(r, text=label, bg=CARD, fg=TEXT,
                      font=(FONT, 11)).pack(side="left")
             return r
@@ -3077,7 +3077,7 @@ class App:
 
         # ---- 快捷操作 ----
         rowq = tk.Frame(body, bg=BG)
-        rowq.pack(fill="x", pady=(8, 0))
+        rowq.pack(fill="x", pady=(6, 0))
         btn(rowq, "擦掉标记", lambda: self.ctrl.handle_command_async(
             "清除标记", "界面")).pack(side="left", padx=(0, 6))
         btn(rowq, "识别", self._on_scan_btn).pack(side="left", padx=3)
@@ -3088,7 +3088,7 @@ class App:
         # ---- 详情（识别目标 + 日志，默认收起） ----
         self._detail_open = tk.BooleanVar(value=False)
         rowd = tk.Frame(body, bg=BG)
-        rowd.pack(fill="x", pady=(14, 6))
+        rowd.pack(fill="x", pady=(8, 4))
         tk.Label(rowd, text="目标与日志", bg=BG, fg=MUTED,
                  font=(FONT, 10)).pack(side="left")
         self._detail_btn = btn(rowd, "展开", self._toggle_detail)
@@ -3116,7 +3116,7 @@ class App:
 
         # ---- 底部 ----
         bar = tk.Frame(self.root, bg=BG)
-        bar.pack(fill="x", side="bottom", pady=(10, 14))
+        bar.pack(fill="x", side="bottom", pady=(6, 8))
         try:
             _ver = upd_mod.local_version(
                 os.path.dirname(os.path.abspath(__file__)))
