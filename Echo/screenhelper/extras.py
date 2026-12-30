@@ -823,6 +823,11 @@ def find_app_shortcut(name, roots):
                 if stem in targets:
                     exact.append(_os.path.join(dirpath, fn))
                 elif any(t in stem for t in targets):
+                    # 加速器/卸载/官网等不是本体，除非用户说的就是它
+                    if any(k in stem and k not in target for k in
+                           ("加速器", "卸载", "uninstall", "官网", "论坛",
+                            "客服", "修复", "助手")):
+                        continue
                     partial.append(_os.path.join(dirpath, fn))
     if exact:
         return sorted(exact, key=len)[0]
