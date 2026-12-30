@@ -676,11 +676,16 @@ class Controller:
         if command.extra.get("missing_target"):
             self.log("听到了动作但没听清目标，请说全一点，"
                      "例如“点击微信”“打开设置”“输入你好”。")
-        else:
-            self.log(f"没听懂「{text}」，可以试试：点击微信 / 打开设置 / "
-                     "画一只恐龙 / 帮助")
-        self.status("没听懂，请重说")
-        return False
+            self.status("没听懂，请重说")
+            return False
+        # 不认识的要求：自己上网搜，不干等
+        import urllib.parse
+        import webbrowser
+        q = urllib.parse.quote(text)
+        webbrowser.open(f"https://cn.bing.com/search?q={q}")
+        self.log(f"「{text}」我不会做，已在浏览器帮你搜了。")
+        self.status("已上网搜索")
+        return True
 
     # ---- 可选 AI（默认关；看屏与理解可分别用不同模型） ----
     def set_ai_config(self, cfg: dict):
