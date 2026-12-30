@@ -2304,12 +2304,15 @@ class Marker:
         self.win.geometry(f"{sw}x{sh}+0+0")
         self.canvas.delete("all")
         for stroke in strokes:
+            color = "#22c55e"
+            if stroke and isinstance(stroke[0], str):
+                color, stroke = stroke
             pts = []
             for x, y in stroke:
                 pts += [ox + x / 100 * size, oy + y / 100 * size]
             if len(pts) == 2:
                 pts += [pts[0] + 4, pts[1] + 4]
-            self.canvas.create_line(*pts, fill="#22c55e", width=6,
+            self.canvas.create_line(*pts, fill=color, width=6,
                                     capstyle="round", joinstyle="round",
                                     smooth=True)
         self.win.deiconify()
