@@ -794,6 +794,23 @@ def find_app_shortcut(name, roots):
     target = (name or "").strip().lower()
     if not target:
         return ""
+    aliases = {"无畏契约": ("无畏契约", "valorant", "wegame"),
+               "瓦": ("无畏契约", "valorant"),
+               "英雄联盟": ("英雄联盟", "league of legends", "lol", "wegame"),
+               "lol": ("英雄联盟", "league of legends"),
+               "cs2": ("counter-strike 2", "cs2", "steam"),
+               "csgo": ("counter-strike", "steam"),
+               "原神": ("原神", "genshin"),
+               "崩坏星穹铁道": ("崩坏：星穹铁道", "崩坏星穹铁道", "star rail"),
+               "星穹铁道": ("崩坏：星穹铁道", "star rail"),
+               "绝区零": ("绝区零", "zenless"),
+               "微信": ("微信", "wechat"),
+               "qq": ("qq", "腾讯qq"),
+               "网易云": ("网易云音乐",),
+               "b站": ("哔哩哔哩", "bilibili"),
+               "steam": ("steam",),
+               "wegame": ("wegame",)}
+    targets = aliases.get(target, (target,))
     exact, partial = [], []
     for root in roots:
         if not root or not _os.path.isdir(root):
@@ -803,9 +820,9 @@ def find_app_shortcut(name, roots):
                 if not fn.lower().endswith(".lnk"):
                     continue
                 stem = fn[:-4].strip().lower()
-                if stem == target:
+                if stem in targets:
                     exact.append(_os.path.join(dirpath, fn))
-                elif target in stem:
+                elif any(t in stem for t in targets):
                     partial.append(_os.path.join(dirpath, fn))
     if exact:
         return sorted(exact, key=len)[0]
