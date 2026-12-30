@@ -7,6 +7,7 @@ import time
 import os
 import shutil
 import urllib.request
+from . import net
 import zipfile
 
 REPO = "sjdhcsh/echo-windows"
@@ -30,7 +31,7 @@ def remote_version(timeout=8):
         headers={"User-Agent": "Echo-Updater",
                  "Accept": "application/vnd.github.raw+json",
                  "Cache-Control": "no-cache"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with net.urlopen(req, timeout=timeout) as r:
         return int(r.read().decode("utf-8").strip())
 
 
@@ -38,7 +39,7 @@ def apply_update(app_dir, timeout=60):
     """下载仓库 zip，把 Echo/ 下文件覆盖到 app_dir。返回新版本号。"""
     req = urllib.request.Request(
         ZIP_URL, headers={"User-Agent": "Echo-Updater"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with net.urlopen(req, timeout=timeout) as r:
         data = r.read()
     zf = zipfile.ZipFile(io.BytesIO(data))
     prefix = None

@@ -11,6 +11,7 @@ import os
 import re
 import urllib.parse
 import urllib.request
+from . import net
 
 _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
        "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -23,7 +24,7 @@ def _get(url: str, timeout: float = 12.0) -> bytes:
         "Accept": "text/html,application/json,image/*,*/*",
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
     })
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with net.urlopen(req, timeout=timeout) as resp:
         return resp.read(_MAX_BYTES + 1)
 
 

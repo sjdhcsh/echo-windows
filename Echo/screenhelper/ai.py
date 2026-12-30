@@ -14,6 +14,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from . import net
 
 PRESETS = {
     "GPT": {
@@ -150,7 +151,7 @@ def chat_completion(slot_cfg: dict, messages: list, timeout: float = 60.0,
         base + "/chat/completions", data=body, method="POST",
         headers={"Content-Type": "application/json",
                  "Authorization": "Bearer " + (slot_cfg.get("api_key") or "")})
-    open_fn = opener or urllib.request.urlopen
+    open_fn = opener or net.urlopen
     try:
         with open_fn(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
